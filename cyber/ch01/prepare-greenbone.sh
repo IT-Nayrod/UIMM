@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# À exécuter uniquement sur la VM scanner dédiée (Ubuntu 24.04 Desktop).
+# À exécuter uniquement sur la VM scanner dédiée (Ubuntu Desktop LTS).
 set -euo pipefail
 [[ "${1:-}" == "--lab" ]] || { echo "Usage : bash prepare-greenbone.sh --lab download|start|status"; exit 2; }
 systemd-detect-virt --vm --quiet || { echo "VM dédiée requise"; exit 2; }
 ip -4 -o addr show | grep -q ' 192\.168\.20\.10/24 ' || { echo "Configurer l'IP interne scanner 192.168.20.10/24"; exit 2; }
 . /etc/os-release
-[[ "$ID" == ubuntu && "$VERSION_ID" == 24.04 ]] || { echo "Ubuntu 24.04 requis"; exit 2; }
+[[ "${ID:-}" == ubuntu ]] || { echo "Ubuntu requis sur cette VM."; exit 2; }
+printf 'Distribution détectée : Ubuntu %s\n' "${VERSION_ID:-inconnue}"
 command -v curl >/dev/null || { echo "Installer curl et ca-certificates"; exit 2; }
 docker compose version >/dev/null || { echo "Installer Docker Engine et Compose V2 selon la documentation officielle"; exit 2; }
 docker info >/dev/null || { echo "Accès au moteur Docker requis sur cette VM de labo"; exit 2; }
