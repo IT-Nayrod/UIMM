@@ -58,13 +58,13 @@ def assess(tp,folder,user,run=read_tool):
         def path():
             route=run('ip','route','get','192.168.50.50').split()
             return 'via' not in route and route[route.index('src')+1]=='192.168.50.10'
-        test('Trajet direct vers le client',path,'Relever la source et la passerelle éventuelle avec ip route get.')
+        test('Trajet direct vers le client',path,'Sur Serveur-Cyber, lancer ip route get 192.168.50.50 et relever src, dev et la présence éventuelle de via.')
         for name in ['nginx','mariadb']:
-            test(name,lambda:run('systemctl','is-active',name).strip()=='active','Examiner systemctl status '+name+' et le journal.')
+            test(name,lambda:run('systemctl','is-active',name).strip()=='active','Sur Serveur-Cyber, lancer systemctl status '+name+' --no-pager et lire la ligne Active.')
         for port in ['80','8080']:
-            test('Écoute TCP '+port,lambda:any(len(x:=s.split())>=4 and x[3].endswith(':'+port) for s in run('ss','-H','-lnt').splitlines()),'Comparer ss avec les deux sites. Tester aussi le navigateur.')
+            test('Écoute TCP '+port,lambda:any(len(x:=s.split())>=4 and x[3].endswith(':'+port) for s in run('ss','-H','-lnt').splitlines()),'Sur Serveur-Cyber, relever les ports dans sudo ss -lntp. Tester les deux sites depuis le navigateur de Client-Cyber.')
         test('Port 3306 local si TCP',lambda:db_local(run('ss','-H','-lnt')),'Si MariaDB utilise uniquement un socket Unix, le justifier manuellement.')
-        test('Rapport privé',lambda:file_ok(f) and stat.S_IMODE(f.stat().st_mode)==0o600,'Le propriétaire doit seul lire et écrire le fichier et aucun bit spécial ne doit être actif.')
+        test('Rapport privé',lambda:file_ok(f) and stat.S_IMODE(f.stat().st_mode)==0o600,'Sur Serveur-Cyber, dans ~/sio1-cyber-tp1, vérifier le propriétaire avec ls -l etat.txt puis appliquer chmod 600 etat.txt au relevé de ton compte.')
         def digest():
             d=folder/'etat.sha256'
             if not (file_ok(f) and file_ok(d)):return False
