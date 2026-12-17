@@ -1,10 +1,12 @@
 # UIMM, BTS SIO SISR, première année
 
-Branche de référence indépendante des promotions. Un environnement neuf commence par la création des VM dans VirtualBox selon les consignes du suivi général. Les étudiants utilisent la branche de leur promotion, de la forme sio/1/AAAA-AAAA.
+Promotion 2026-2028. Ressources de laboratoire pour les étudiants uniquement.
 
-## Organisation
+- [Support SI, chapitre 1](supportsi/ch01/README.md)
+- [Cybersécurité, chapitre 1](cyber/ch01/README.md)
 
-- supportsi/ch01 regroupe les prérequis communs pour la gestion de parc et le centre de services.
-- cyber/ch01 regroupe un exercice hors ligne, sans configuration propre à une promotion.
+```bash
+git clone --branch sio/1/2026-2028 --single-branch --depth 1 https://github.com/IT-Nayrod/UIMM.git ~/UIMM-SIO1
+```
 
-Le contrôle des outils de base se lance avec bash install.sh depuis supportsi/ch01. Les scénarios et les contrôles liés au parc de chaque classe restent dans sa propre branche. Ne jamais déposer les corrigés, secrets ou données du laboratoire.
+Pour actualiser, vérifier le dépôt, la branche et l’absence de modifications locales avant `git -C ~/UIMM-SIO1 pull --ff-only`. Conserver les anciens dossiers, en particulier uimm-sio-1. Les scripts ne transportent ni les VM ni leurs données. Les supports de cours et les consignes restent dans Notion.
