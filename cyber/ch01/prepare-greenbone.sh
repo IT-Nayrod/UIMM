@@ -29,7 +29,7 @@ case "${2:-}" in
    docker compose -f "$file" pull
    docker compose -f "$file" up -d
    docker compose -f "$file" ps
-   echo "Changer immédiatement le mot de passe admin selon la documentation officielle. Attendre la fin des feeds. Ouvrir https://127.0.0.1 depuis la VM scanner. Couper NAT avant tout scan et ne cibler que 192.168.20.20."
+   echo "Changer immédiatement le mot de passe admin selon la documentation officielle. Attendre la fin des feeds. Ouvrir https://127.0.0.1 depuis la VM scanner. Périmètre autorisé : uniquement 192.168.20.20 sur SRC-IT."
    ;;
  status)
    docker compose -f "$file" ps

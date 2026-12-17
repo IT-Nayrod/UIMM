@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ "${1:-}" == "--lab" && $EUID -eq 0 ]] || { echo "Usage sur VM isolée : sudo bash setup.sh --lab"; exit 2; }
+[[ "${1:-}" == "--lab" && $EUID -eq 0 ]] || { echo "Usage sur la VM du laboratoire : sudo bash setup.sh --lab"; exit 2; }
 systemd-detect-virt --vm --quiet || { echo "VM requise"; exit 2; }
-ip -4 -o addr show | grep -q ' 192\.168\.20\.20/24 ' || { echo "Configurer l'IP interne 192.168.20.20/24"; exit 2; }
-if ip -4 route show default | grep -q .; then echo "Retirer le NAT et toute route par défaut avant de lancer le lab."; exit 2; fi
+# Contrôler uniquement l'interface du laboratoire, quel que soit son nom.
+lab_if=$(ip -4 -o addr show up | awk '$4 == "192.168.20.20/24" {sub(/@.*/, "", $2); print $2}')
+if [[ -z "$lab_if" || "$lab_if" == *$'\n'* || "$lab_if" == lo ]]; then
+  echo "Configurer 192.168.20.20/24 sur une seule interface active du réseau SRC-IT."
+  exit 2
+fi
+default_routes=$(ip -4 route show table all default dev "$lab_if")
+if [[ -n "$default_routes" ]]; then
+  echo "Vérifier la configuration de $lab_if : aucune passerelle par défaut sur SRC-IT."
+  exit 2
+fi
 dir=/var/lib/src-ch01-demo
 install -d -m 755 "$dir"
 printf '%s\n' 'SRC-CH01 — page de test autorisée, aucune donnée réelle.' > "$dir/index.html"
