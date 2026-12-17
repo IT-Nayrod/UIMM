@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
 set -eu
-case "${1:-}" in renforcement) shift;; *) echo "bash check.sh renforcement [--details]";exit 2;; esac
-if ((EUID==0));then echo "Utilise un compte standard.";exit 2;fi
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+if ((EUID==0));then echo "Lancer depuis le compte étudiant sans sudo.";exit 2;fi
+case "${1:-}" in
+ tp1|tp2|tp3) cd -- "$(dirname -- "$0")"; exec python3 -I check.py "$@";;
+ renforcement) shift;;
+ *) echo "bash check.sh tp1|tp2|tp3|renforcement [--details]";exit 2;;
+esac
+if (( $#>1 )) || [[ -n "${1:-}" && "$1" != --details ]]; then echo "Option possible : --details";exit 2;fi
 details="${1:-}"
+[[ ! -L "$HOME/sio1-cyber-ch01" ]] || exit 1
 cd "$HOME/sio1-cyber-ch01" || exit 1
 for f in rapport.txt service.ini; do [[ -f "$f" && ! -L "$f" && -O "$f" ]] || { echo "Fichier d’exercice manquant ou remplacé : $f";exit 1; };done
 python3 -I - "$details" <<'PY'
