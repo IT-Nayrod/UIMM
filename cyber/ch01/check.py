@@ -53,23 +53,9 @@ def assess(tp,folder,user,run=read_tool):
         except (OSError,ValueError,KeyError,IndexError,csv.Error,subprocess.SubprocessError):value=None
         checks.append((name,value,hint))
     if tp=='tp1':
-        f=folder/'etat.txt'
-        test('Adresse du serveur',lambda:'192.168.50.10/24' in run('ip','-o','-4','address').split(),'Comparer la carte LAN-DNS au plan du laboratoire.')
-        def path():
-            route=run('ip','route','get','192.168.50.50').split()
-            return 'via' not in route and route[route.index('src')+1]=='192.168.50.10'
-        test('Trajet direct vers le client',path,'Sur Serveur-Cyber, lancer ip route get 192.168.50.50 et relever src, dev et la présence éventuelle de via.')
-        for name in ['nginx','mariadb']:
-            test(name,lambda:run('systemctl','is-active',name).strip()=='active','Sur Serveur-Cyber, lancer systemctl status '+name+' --no-pager et lire la ligne Active.')
-        for port in ['80','8080']:
-            test('Écoute TCP '+port,lambda:any(len(x:=s.split())>=4 and x[3].endswith(':'+port) for s in run('ss','-H','-lnt').splitlines()),'Sur Serveur-Cyber, relever les ports dans sudo ss -lntp. Tester les deux sites depuis le navigateur de Client-Cyber.')
-        test('Port 3306 local si TCP',lambda:db_local(run('ss','-H','-lnt')),'Si MariaDB utilise uniquement un socket Unix, le justifier manuellement.')
-        test('Rapport privé',lambda:file_ok(f) and stat.S_IMODE(f.stat().st_mode)==0o600,'Sur Serveur-Cyber, dans ~/sio1-cyber-tp1, vérifier le propriétaire avec ls -l etat.txt puis appliquer chmod 600 etat.txt au relevé de ton compte.')
-        def digest():
-            d=folder/'etat.sha256'
-            if not (file_ok(f) and file_ok(d)):return False
-            return d.read_text().split()==[hashlib.sha256(f.read_bytes()).hexdigest(),'etat.txt']
-        test('Empreinte du rapport',digest,'Comparer le SHA-256 enregistré après rédaction au rapport actuel. Examiner toute différence avant de refaire la référence.')
+        import runpy
+        rules=runpy.run_path(str(Path(__file__).with_name("tp1.py")))
+        rules["assess"](folder,test,run)
     if tp=='tp2':
         opts={}
         def ssh_for(who):
@@ -103,7 +89,10 @@ def main():
     if os.geteuid()==0 or not re.fullmatch('[a-z_][a-z0-9_.-]{0,31}',a.compte): p.error("Compte local ordinaire requis.")
     d=Path.home()/('sio1-cyber-'+a.tp)
     if d.is_symlink() or not d.is_dir() or d.stat().st_uid!=os.getuid():p.error('Préparer le dossier avec bash setup.sh '+a.tp)
-    if a.tp!='tp1' and subprocess.run(['sudo','-v']).returncode: return 2
+    if a.tp=='tp1':
+        if sys.stdin.isatty() and subprocess.run(['sudo','-v']).returncode:
+            print('Lecture des processus à confirmer. Les autres contrôles continuent.')
+    elif subprocess.run(['sudo','-v']).returncode: return 2
     checks=assess(a.tp,d,a.compte)
     for name,value,hint in checks:
         print({True:'[OK]',False:'[À REVOIR]',None:'[À VÉRIFIER MANUELLEMENT]'}[value],name)

@@ -26,49 +26,9 @@ exercice() {
   fichier service.ini
 }
 case "$action" in
-  netplan)
-    echo 'Serveur-Cyber | paramètres réseau enregistrés'
-    sudo grep -nHE '^[[:space:]]*(dhcp4:|addresses:|routes:|via:|gateway4:)|^[[:space:]]*-[[:space:]]+192\.168\.50\.' /etc/netplan/*.yaml
-    ;;
-  services)
-    echo 'Serveur-Cyber | états des services et démarrage de Nginx'
-    for service in nginx mariadb fail2ban; do
-      printf '%s : ' "$service"
-      systemctl is-active "$service" || true
-    done
-    systemctl is-enabled nginx || true
-    systemctl list-units --all --type=service 'php*-fpm.service' --no-pager
-    echo 'Écoutes TCP et sockets locaux de la base'
-    sudo ss -lntp
-    sockets=$(sudo ss -lxnp)
-    grep -Ei 'mysql|maria' <<< "$sockets" || echo 'Aucun socket correspondant identifié.'
-    echo 'Dernières traces Nginx, espace disque et mises à jour selon le cache local'
-    sudo journalctl -u nginx -b -n 10 --no-pager
-    df -h /
-    apt list --upgradable
-    ;;
-  reference|copie)
-    dossier sio1-cyber-tp1
-    fichier etat.txt
-    if [[ "$action" == reference && ! -e etat.sha256 && ! -L etat.sha256 ]]; then
-      (set -C; sha256sum etat.txt > etat.sha256)
-      echo 'Référence créée.'
-    fi
-    fichier etat.sha256
-    empreinte=$(<etat.sha256)
-    [[ "$empreinte" =~ ^[[:xdigit:]]{64}[[:space:]][[:space:]]etat\.txt$ ]] || stop 'Vérifie le format de la référence.'
-    sha256sum -c etat.sha256 || stop 'Écart sur le relevé. Conserve la référence.'
-    if [[ "$action" == copie ]]; then
-      copie=$(mktemp ./copie.XXXXXX)
-      cp -- etat.txt "$copie"
-      echo 'Avant modification de la copie'
-      sha256sum etat.txt "$copie"
-      printf '%s\n' 'Essai de modification' >> "$copie"
-      echo 'Après modification de la copie'
-      sha256sum etat.txt "$copie"
-      ecart etat.txt "$copie"
-      sha256sum -c etat.sha256
-    fi
+  netplan|services|ports|journal|reference|copie)
+    (( $# == 1 )) || stop 'Une seule action attendue.'
+    exec python3 -I "$(dirname -- "$0")/tp1.py" "$action"
     ;;
   politique)
     utilisateur=${2:-etudiant}
@@ -130,5 +90,5 @@ case "$action" in
       ecart avant/service.ini service.ini
     fi
     ;;
-  *) echo 'Serveur-Cyber : netplan, services, reference, copie, politique [compte], avant, flux, protection. Renforcement sur fichiers : etat, sauvegarde, comparer.'; exit 2 ;;
+  *) echo 'Serveur-Cyber : netplan, services, ports, journal, reference, copie, politique [compte], avant, flux, protection. Renforcement sur fichiers : etat, sauvegarde, comparer.'; exit 2 ;;
 esac
