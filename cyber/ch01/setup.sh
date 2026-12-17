@@ -19,16 +19,9 @@ tp1|tp2|tp3)
  esac
  echo "Travail prêt dans $PWD. Les services n’ont pas été modifiés."
  exit 0;;
---lab)
- if ! links=$(ip -o link show up); then echo "État des interfaces inconnu.";exit 1;fi
- if awk -F': ' '$2!="lo" && $2!="" {found=1} END{exit !found}' <<< "$links"; then
-   echo "Une interface reste active. Utiliser uniquement le clone, cartes désactivées dans VirtualBox.";exit 1
- fi
- for famille in -4 -6; do
-  routes=$(ip "$famille" route show default) || exit 1
-  [[ -z "$routes" ]] || { echo "Une route par défaut existe. Vérifier le clone."; exit 1; }
- done;;
-*) echo "Usage : bash setup.sh tp1|tp2|tp3|--lab"; exit 2;;
+--fichiers) : ;;
+--lab) echo 'Le renforcement utilise désormais uniquement des fichiers fictifs. Lancer bash setup.sh --fichiers.'; exit 2;;
+*) echo "Usage : bash setup.sh tp1|tp2|tp3|--fichiers"; exit 2;;
 esac
 target=sio1-cyber-ch01
 if [[ -e "$target" || -L "$target" ]];then echo "Dossier existant conservé. Pour recommencer, renomme-le avant de relancer.";exit 0;fi
