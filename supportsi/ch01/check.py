@@ -64,12 +64,20 @@ def check(a,query,mail):
             if a.details: print("  Indice :",hint)
     if a.tp in ("tp3","renforcement"):
         try: ok=mail()
-        except (ValueError,AttributeError,OSError): ok=False
-        print("[OK]" if ok else "[À REVOIR]","Message dans la session Mailpit locale")
-        if not ok:
+        except (ValueError,AttributeError,OSError): ok=None
+        if ok is None:
             errors+=1
-            if a.details: print("  Garder Mailpit ouvert sur le serveur. Envoyer un test SMTP local puis relancer.")
-        print("Comparer manuellement l’heure et le sujet du message avec le test. Le compteur seul ne suffit pas.")
+            print("[NON TESTÉ] Mailpit local inaccessible ou réponse illisible.")
+            if a.details:
+                print("  Sur Serveur-Cyber, dans le dossier du chapitre, vérifier le terminal de bash mailpit.sh et le port 8025. Conserver les preuves du ticket.")
+        elif not ok:
+            errors+=1
+            print("[À REVOIR] Mailpit répond mais sa boîte est vide.")
+            if a.details:
+                print("  Depuis Client-Cyber, vérifier le destinataire fictif et les paramètres SMTP locaux du labo avant tout test.")
+        else:
+            print("[OK] Message dans la session Mailpit locale")
+            print("Comparer manuellement l’heure et le sujet du message avec le test. Le compteur seul ne suffit pas.")
     print("Contrôles techniques à reprendre : "+str(errors) if errors else "Contrôles techniques réussis. Présenter les preuves et justifier le diagnostic.")
     return int(errors>0)
 
@@ -92,10 +100,11 @@ def main():
     def mail():
         op=build_opener(ProxyHandler({}),Local())
         with op.open("http://127.0.0.1:8025/api/v1/messages?limit=1",timeout=3) as r:
-            return bool(json.load(r).get("messages"))
+            messages=json.load(r).get("messages")
+            if not isinstance(messages,list): raise ValueError("Format des messages inattendu.")
+            return bool(messages)
     subprocess.run(["sudo","-v"],check=True)
     return check(a,query,mail)
 if __name__=="__main__":
     try: sys.exit(main())
     except (OSError,subprocess.SubprocessError):sys.exit("Accès local indisponible. Vérifier la console et les droits sur la VM.")
-
