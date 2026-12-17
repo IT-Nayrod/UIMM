@@ -18,17 +18,10 @@ fichier() {
 ecart() {
   diff -u -- "$1" "$2" || [[ $? == 1 ]] || stop 'Comparaison impossible.'
 }
-isole() {
-  local liens v route
-  liens=$(ip -o link show up)
-  if awk -F': ' '$2!="lo" && $2!="" {x=1} END{exit !x}' <<< "$liens"; then
-    stop 'Cartes actives. Vérifie le clone isolé dans VirtualBox.'
-  fi
-  for v in -4 -6; do
-    route=$(ip "$v" route show default)
-    [[ -z "$route" ]] || stop 'Route par défaut présente. Vérifie le clone.'
-  done
+exercice() {
   dossier sio1-cyber-ch01
+  [[ "$(stat -c %a .)" == 700 ]] || stop 'Vérifie les droits du dossier privé.'
+  fichier exigences.txt
   fichier rapport.txt
   fichier service.ini
 }
@@ -118,9 +111,8 @@ case "$action" in
     sudo journalctl -u fail2ban -b -n 25 --no-pager
     ;;
   etat|sauvegarde|comparer)
-    isole
+    exercice
     if [[ "$action" == etat ]]; then
-      fichier exigences.txt
       cat exigences.txt
       stat -c '%U %G %a %n' . rapport.txt service.ini
       cat service.ini
@@ -138,5 +130,5 @@ case "$action" in
       ecart avant/service.ini service.ini
     fi
     ;;
-  *) echo 'Serveur-Cyber : netplan, services, reference, copie, politique [compte], avant, flux, protection. Clone isolé : etat, sauvegarde, comparer.'; exit 2 ;;
+  *) echo 'Serveur-Cyber : netplan, services, reference, copie, politique [compte], avant, flux, protection. Renforcement sur fichiers : etat, sauvegarde, comparer.'; exit 2 ;;
 esac
